@@ -91,4 +91,23 @@ aeronautics_bundled 1.3.3、Ponder 1.0.92、两个罗盘），**不 shade、不�
 
 ## 五、验证状态
 
-见 [`VERIFY.md`](VERIFY.md)（每次真机验证后更新）。
+- 构建：`gradlew build` 通过（JDK 21，产物见 `build/libs/`）
+- 单元测试：12 个全部通过（`NavTableUtilTest` 6 + `NavBaseYStoreTest` 6）
+- 真机：开发客户端可加载，混入目标类开机自检零报错
+- 详细记录见 [`docs/VERIFY.md`](docs/VERIFY.md)（每次真机验证后更新）
+
+## 六、目录结构
+
+```
+.
+├─ build.gradle / settings.gradle / gradle.properties   # 构建配置
+├─ gradle/wrapper/ + gradlew(.bat)                      # Gradle 包装器
+├─ libs/                                                # 编译期依赖 jar（不入库，清单见 libs/README.md）
+├─ src/main/java/…                                      # 模组源码（18 个普通类 + 11 个 Mixin）
+├─ src/main/resources/…                                 # mods.toml / mixins.json / 语言文件
+├─ src/test/java/…                                      # 单元测试
+├─ docs/                                                # 设计文档、会诊记录、验证记录（索引见 docs/README.md）
+├─ scripts/                                             # 本地辅助脚本（如起专用服务端）
+├─ LICENSE / README.md / CHANGELOG.md                   # 授权、说明、变更日志
+└─ run/                                                 # 开发客户端运行目录（不入库）
+```
