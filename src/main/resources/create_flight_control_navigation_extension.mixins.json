@@ -1,0 +1,24 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.create_flight_control.navigation_extension.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "common.FireControlCompatMixin",
+    "common.ToolGunNavTableMixin",
+    "common.TerminalYOverrideMixin",
+    "common.VarsMixin"
+  ],
+  "client": [
+    "client.BuilderScreenAccess",
+    "client.ContainerScreenAccess",
+    "client.ScreenAccess",
+    "client.ScreenRenderMixin",
+    "client.GhostSlotScreenMixin",
+    "client.UiPathDraftAccess",
+    "client.BaseYInputMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

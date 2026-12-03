@@ -1,0 +1,105 @@
+plugins {
+    id 'java'
+    id 'idea'
+    id 'net.neoforged.moddev' version '1.0.23'
+}
+
+version = mod_version
+group = mod_group_id
+base { archivesName = mod_id }
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+// ---- NeoForge 依赖仓库 ----
+// net.neoforged.moddev 在 apply 时会把 maven.neoforged.net 注入 repositories。
+// 该域名（CDN77）在中国大陆多数地区连接超时且会反复重试，表现为长时间卡在
+// createMinecraftArtifacts。只在后面追加镜像没有用 —— Gradle 按顺序尝试，轮到
+// 镜像之前就已经卡死了。所以先 clear() 清空，再显式把需要的仓库加回来。
+// 依据：https://www.bilibili.com/opus/1096093911850418210
+repositories.clear()
+repositories {
+    maven { url = 'https://libraries.minecraft.net/' }
+    maven { url = 'https://neoforged.forgecdn.net/releases' }
+    maven { url = 'https://neoforged.forgecdn.net/mojang-meta' }
+    maven { url = 'https://maven.aliyun.com/repository/public/' }
+    mavenCentral()
+}
+
+dependencies {
+    // 私有编译依赖：飞控学 / 航空气械 simulated / 探险家指南针 / 自然罗盘（compileOnly，不打包不重分发）
+    compileOnly fileTree(dir: 'libs', include: ['*.jar'])
+    // Create 本体（create-1.21.1-6.0.10.jar）也放在 libs/ 里由上面的 fileTree 引入：
+    // 导航台/终端/生成器的父类链经过 Create 的 SmartBlockEntity，Mixin 目标类在编译期必须可见。
+    // 不走 maven：maven.createmod.net 的 jar 正文在本机下载会卡死（元数据能取到，字节流停住）。
+
+    // 单元测试：只测不依赖游戏引导（registry）的纯逻辑
+    testImplementation platform('org.junit:junit-bom:5.10.2')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    // test 源集不继承 moddev 注入的 Minecraft 依赖，这里显式把已生成的产物接上
+    // （只用到 CompoundTag / BlockPos / ResourceLocation 这类无引导类）
+    testImplementation sourceSets.main.output
+    testImplementation fileTree(dir: 'libs', include: ['*.jar'])
+    // moddev 生成的 Minecraft 产物（createMinecraftArtifacts 的输出）不在 test 源集里，手动挂上
+    testImplementation files("${layout.buildDirectory.get().asFile}/moddev/artifacts/neoforge-${neo_version}-minecraft.jar")
+    // 上面那个 jar 只含 Minecraft 自己 + NeoForge Patch，基础库（DFU/Guava/fastutil/brigadier/slf4j/netty）要单独挂，
+    // 否则跑测试时 NBT 类一初始化就 NoClassDefFoundError: com.mojang.serialization.DynamicOps
+    testImplementation 'com.mojang:datafixerupper:8.0.16'
+    testImplementation 'com.google.guava:guava:33.3.1-jre'
+    testImplementation 'it.unimi.dsi:fastutil:8.5.12'
+    testImplementation 'io.netty:netty-buffer:4.1.97.Final'
+    testImplementation 'io.netty:netty-common:4.1.97.Final'
+    testImplementation 'com.mojang:brigadier:1.2.9'
+    testImplementation 'org.slf4j:slf4j-api:2.0.9'
+    testImplementation 'io.netty:netty-codec:4.1.97.Final'
+    testImplementation 'io.netty:netty-handler:4.1.97.Final'
+    testImplementation 'io.netty:netty-transport:4.1.97.Final'
+    testImplementation 'io.netty:netty-resolver:4.1.97.Final'
+    testImplementation 'org.joml:joml:1.10.5'
+    testImplementation 'org.apache.commons:commons-lang3:3.14.0'
+    testImplementation 'com.google.code.gson:gson:2.10.1'
+    testImplementation 'org.apache.logging.log4j:log4j-api:2.22.1'
+    testImplementation 'org.apache.logging.log4j:log4j-core:2.22.1'
+    testImplementation 'com.mojang:authlib:6.0.54'
+}
+
+tasks.named('test', Test).configure {
+    useJUnitPlatform()
+    testLogging {
+        events 'passed', 'skipped', 'failed'
+        showStandardStreams = false
+    }
+}
+
+neoForge {
+    version = "${neo_version}"
+    runs {
+        client { client() }
+        server { server() }
+        data {
+            data()
+            programArguments.addAll '--mod', mod_id, '--all', '--output', file('src/generated/resources/').absolutePath, '--existing', file('src/main/resources/').absolutePath
+        }
+    }
+    mods {
+        "create_flight_control_navigation_extension" { sourceSet sourceSets.main }
+    }
+}
+
+sourceSets.main.resources { srcDir 'src/generated/resources' }
+
+tasks.named('processResources', ProcessResources).configure {
+    var replaceProperties = [
+            minecraft_version: minecraft_version, minecraft_version_range: '[1.21.1,1.99)',
+            neo_version: neo_version, neo_version_range: '[21.1,)',
+            loader_version_range: '[4,)',
+            mod_id: mod_id, mod_name: mod_name, mod_license: mod_license,
+            mod_version: mod_version, mod_authors: mod_authors, mod_description: mod_description,
+    ]
+    inputs.properties replaceProperties
+    // 必须显式声明 UTF-8：默认平台编码是 GBK，mods.toml 里的中文（displayName/description）会被读成乱码
+    filteringCharset = 'UTF-8'
+    filesMatching(['META-INF/neoforge.mods.toml', 'META-INF/mods.toml', 'pack.mcmeta']) {
+        expand replaceProperties + [project: project]
+    }
+}

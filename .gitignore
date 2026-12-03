@@ -1,0 +1,41 @@
+# ── Gradle / 构建产物 ───────────────────────────────────────────────
+.gradle/
+build/
+out/
+!gradle/wrapper/gradle-wrapper.jar
+!gradle/wrapper/gradle-wrapper.properties
+
+# ── 开发客户端运行目录（存档、日志、依赖 jar 副本，都是本机产物）──────────
+run/
+run-data/
+run-server.cmd.txt
+server-smoke.log
+*.log
+
+# ── IDE / 编辑器 ────────────────────────────────────────────────────
+.idea/
+*.iml
+.vscode/
+*.ipr
+*.iws
+
+# ── 本地依赖：第三方模组 jar ─────────────────────────────────────────
+# 这些是别人发布的二进制（Create / 飞控学 / 航空学 / 变革 / 指南针 / Sable / GeckoLib），
+# 体积约 70MB，且再分发会牵连各自的许可。仓库只记录"需要哪些、从哪下"，
+# 见 libs/README.md。要在本地构建，把它们放进 libs/ 即可。
+libs/*.jar
+
+# ── 本机工具链与实例副本 ─────────────────────────────────────────────
+tools/
+1.21.1 neo/
+
+# ── 已被根工程取代的旧工程（仅本地留存）─────────────────────────────
+create_flight_control_navigation_extension/
+
+# ── 调研、临时与工坊产物 ─────────────────────────────────────────────
+.research/
+.workbuddy/
+.mcstudio/
+.scaffold-tmp/
+.prev-import/
+IDEA.md
